@@ -38,6 +38,16 @@ RETURNS TABLE (
 )
 AS $$
 BEGIN
+    -- Validar que el remitente sea parte del match (usuario A o usuario B)
+    IF NOT EXISTS (
+        SELECT 1 
+        FROM user_matches 
+        WHERE match_id = p_match_id 
+          AND (user_1 = p_sender_id OR user_2 = p_sender_id)
+    ) THEN
+        RAISE EXCEPTION 'El usuario % no pertenece al match % y no puede enviar mensajes.', p_sender_id, p_match_id;
+    END IF;
+
     RETURN QUERY
     INSERT INTO chat_logs (match_id, sender_id, message)
     VALUES (p_match_id, p_sender_id, p_message)

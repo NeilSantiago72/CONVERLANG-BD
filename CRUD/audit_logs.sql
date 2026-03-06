@@ -5,6 +5,21 @@
 -- un INSERT directo, eliminando la necesidad de permisos de escritura
 -- directa sobre la tabla audit_logs.
 -- ================================================================
+-- ================================================================
+-- Función: generate_audit_id
+-- Propósito: Generar un identificador único para los registros de auditoría.
+-- Esto evita errores al ser llamado desde triggers y otras funciones.
+-- ================================================================
+
+CREATE OR REPLACE FUNCTION generate_audit_id()
+RETURNS TEXT AS $$
+BEGIN
+    -- Retorna 'AUD_' seguido de la marca de tiempo actual en formato Unix (Epoch)
+    -- Ejemplo: 'AUD_1709683476'
+    RETURN 'AUD_' || TRUNC(EXTRACT(EPOCH FROM NOW()));
+END;
+$$ LANGUAGE plpgsql;
+
 
 CREATE OR REPLACE FUNCTION fn_log_audit(
     p_table_name  VARCHAR(100),
@@ -16,13 +31,8 @@ RETURNS VOID AS $$
 DECLARE
     v_audit_id TEXT;
 BEGIN
-    -- Reutilizar generate_audit_id() si existe, o generar uno simple
-    BEGIN
-        v_audit_id := generate_audit_id();
-    EXCEPTION
-        WHEN undefined_function THEN
-            v_audit_id := 'AUD_' || EXTRACT(EPOCH FROM NOW())::BIGINT::TEXT;
-    END;
+    -- Llamar a la función que genera el ID de auditoría
+    v_audit_id := generate_audit_id();
 
     INSERT INTO audit_logs (
         audit_id,
